@@ -86,7 +86,12 @@ func (s *WebhookServer) WebhookHandler(response http.ResponseWriter, request *ht
 func (s *WebhookServer) commandRunner(ctx context.Context) {
 	slog.Info("command runner is active")
 
-	runPodswapReq := func(timeout time.Duration, cmdStr string) (cmdOutput string, err error) {
+	timeout := s.arguments.CommandTimeout
+	if timeout == 0 {
+		timeout = defaultCommandTimeout
+	}
+
+	runPodswapReq := func(cmdStr string) (cmdOutput string, err error) {
 		cmdTimeoutCtx, buildCancel := context.WithTimeout(ctx, timeout)
 		defer buildCancel()
 		var cmd *exec.Cmd
@@ -115,10 +120,8 @@ func (s *WebhookServer) commandRunner(ctx context.Context) {
 			return
 		case <-s.podswapReq:
 			slog.Info("command runner received a podswap request")
-			// TODO: command argument for timeout duration
-			timeout := time.Second * 500
 
-			out, err := runPodswapReq(timeout, s.Config.PreBuildCmd)
+			out, err := runPodswapReq(s.Config.PreBuildCmd)
 			if err != nil {
 				slog.Error("pre-build command failed", slog.Any("err", err))
 				continue
@@ -135,7 +138,7 @@ func (s *WebhookServer) commandRunner(ctx context.Context) {
 			slog.Info("updated config")
 			s.PrintData()
 
-			out, err = runPodswapReq(timeout, s.Config.BuildCmd)
+			out, err = runPodswapReq(s.Config.BuildCmd)
 			if err != nil {
 				slog.Error("build command failed", slog.Any("err", err))
 				fmt.Print(out)
@@ -143,7 +146,7 @@ func (s *WebhookServer) commandRunner(ctx context.Context) {
 			}
 			slog.Info("build command succeeded", slog.Any("output", out))
 
-			out, err = runPodswapReq(timeout, s.Config.DeployCmd)
+			out, err = runPodswapReq(s.Config.DeployCmd)
 			if err != nil {
 				slog.Error("deploy command failed", slog.Any("err", err))
 				fmt.Print(out)

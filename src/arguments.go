@@ -6,11 +6,15 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"time"
 )
 
+const defaultCommandTimeout = 500 * time.Second
+
 type Arguments struct {
-	YmlPath     string
-	ProjectPath string
+	CommandTimeout time.Duration
+	YmlPath        string
+	ProjectPath    string
 }
 
 func ParseArguments(fs *flag.FlagSet, arguments []string) (result *Arguments, err error) {
@@ -52,9 +56,15 @@ func ParseArguments(fs *flag.FlagSet, arguments []string) (result *Arguments, er
 	fs.Func("p", "root path for the project(default: working directory)", setProjectPath)
 	fs.Func("f", "path for the yml action file(default: working directory/.github/workflows/podswap.yml)", setYmlPath)
 
+	commandTimeout := fs.Duration("timeout", defaultCommandTimeout, "maximum duration for each pre-build, build and deploy command")
+
 	err = fs.Parse(arguments)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse arguments: %w", err)
+	}
+
+	if *commandTimeout <= 0 {
+		return nil, fmt.Errorf("-timeout must be positive")
 	}
 
 	// set default values
@@ -86,7 +96,8 @@ func ParseArguments(fs *flag.FlagSet, arguments []string) (result *Arguments, er
 	}
 
 	return &Arguments{
-		YmlPath:     ymlPath,
-		ProjectPath: projectPath,
+		CommandTimeout: *commandTimeout,
+		YmlPath:        ymlPath,
+		ProjectPath:    projectPath,
 	}, nil
 }
