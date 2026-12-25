@@ -26,7 +26,13 @@ Usage of podswap:
       path for the yml action file(default: working directory/.github/workflows/podswap.yml)
   -p value
       root path for the project(default: working directory)
+  -timeout duration
+      maximum duration for each pre-build, build and deploy command (default 8m20s)
 ```
+
+For example, `podswap -timeout 15m` gives each command up to 15 minutes.
+Use a positive Go duration such as `90s` or `2m30s`. If a command times out,
+PodSwap skips the remaining steps for that request.
 
 Step-by-step setup:
 - Set up an [ngrok account](https://dashboard.ngrok.com/signup) and get [your token](https://dashboard.ngrok.com/get-started/your-authtoken).
